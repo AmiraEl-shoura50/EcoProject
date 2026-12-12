@@ -14,6 +14,9 @@ public class CartProfile : Profile
         CreateMap<CartItem, CartItemDto>()
             .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product.Name))
             .ForMember(dest => dest.ProductImageUrl, opt => opt.MapFrom(src => src.Product.ImageUrl))
-            .ForMember(dest => dest.UnitPrice, opt => opt.MapFrom(src => src.Product.Price));
+            .ForMember(dest => dest.UnitPrice, opt => opt.MapFrom(src => src.Product.Price))
+            // دي بتتملى في الـ Service لأنها محتاجة التركيبة
+            .ForMember(dest => dest.OptionsText, opt => opt.Ignore())
+            .ForMember(dest => dest.AvailableStock, opt => opt.Ignore());
     }
 }

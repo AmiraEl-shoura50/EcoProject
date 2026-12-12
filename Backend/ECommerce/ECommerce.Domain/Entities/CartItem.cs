@@ -11,7 +11,8 @@ namespace ECommerce.Domain.Entities
 
         public int ProductId { get; set; }
         public Product Product { get; set; } = null!;
-
+        // 0 = منتج من غير خيارات. مفيش FK عمدًا، لأن الصف 0 مش موجود في ProductVariants
+        public int VariantId { get; set; }
         public int Quantity { get; set; }
     }
 }

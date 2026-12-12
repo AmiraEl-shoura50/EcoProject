@@ -21,6 +21,11 @@ namespace ECommerce.Domain.Entities
         public float Rating { get; set; }
         public int ReviewsCount { get; set; }
         public string? ImageUrl { get; set; }
+        // بيتحدّث مع StockQuantity في RecalculateStock (الخطوة 2)، ومبيتعدّلش من أي مكان تاني
+        public bool HasOptions { get; set; }
+
+        public ICollection<ProductOption> Options { get; set; } = new List<ProductOption>();
+        public ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
         public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
         public bool IsHiddenBySeller { get; set; }   // أخفاه صاحبه
         public bool IsHiddenByAdmin { get; set; }    // أخفته الإدارة (البائع مش بيقدر يلغيه)

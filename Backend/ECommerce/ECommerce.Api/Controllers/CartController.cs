@@ -32,6 +32,9 @@ public class CartController : ControllerBase
         return Ok(cart);
     }
 
+
+
+
     [HttpPost("items")]
     public async Task<IActionResult> AddItem([FromBody] AddToCartDto dto)
     {
@@ -39,28 +42,28 @@ public class CartController : ControllerBase
         if (customerId is null) return Forbid();
 
         var added = await _cartService.AddItemAsync(customerId.Value, dto);
-        if (!added) return BadRequest("تعذر إضافة المنتج - تأكد من الكمية والمخزون المتاح");
+        if (!added) return BadRequest("تعذر إضافة المنتج - تأكد من اختيار الخيارات والكمية والمخزون المتاح");
         return Ok();
     }
 
     [HttpPut("items/{productId}")]
-    public async Task<IActionResult> UpdateItem(int productId, [FromBody] UpdateCartItemDto dto)
+    public async Task<IActionResult> UpdateItem(int productId, [FromBody] UpdateCartItemDto dto, [FromQuery] int variantId = 0)
     {
         var customerId = await GetCurrentCustomerIdAsync();
         if (customerId is null) return Forbid();
 
-        var updated = await _cartService.UpdateItemAsync(customerId.Value, productId, dto);
+        var updated = await _cartService.UpdateItemAsync(customerId.Value, productId, variantId, dto);
         if (!updated) return NotFound();
         return NoContent();
     }
 
     [HttpDelete("items/{productId}")]
-    public async Task<IActionResult> RemoveItem(int productId)
+    public async Task<IActionResult> RemoveItem(int productId, [FromQuery] int variantId = 0)
     {
         var customerId = await GetCurrentCustomerIdAsync();
         if (customerId is null) return Forbid();
 
-        var removed = await _cartService.RemoveItemAsync(customerId.Value, productId);
+        var removed = await _cartService.RemoveItemAsync(customerId.Value, productId, variantId);
         if (!removed) return NotFound();
         return NoContent();
     }

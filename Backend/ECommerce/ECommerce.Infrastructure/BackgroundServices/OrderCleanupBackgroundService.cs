@@ -45,7 +45,7 @@ public class OrderCleanupBackgroundService : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var notificationService = scope.ServiceProvider.GetRequiredService<INotificationService>();
-
+        var stockService = scope.ServiceProvider.GetRequiredService<IStockService>();
         var cutoff = DateTime.UtcNow - PendingTimeout;
         var staleOrders = await unitOfWork.Orders.FindAsync(
             o => o.Status == OrderStatus.Pending && o.CreatedDate < cutoff);
@@ -55,12 +55,8 @@ public class OrderCleanupBackgroundService : BackgroundService
             var fullOrder = await unitOfWork.Orders.GetWithItemsAsync(order.Id);
             if (fullOrder is null) continue;
 
-            // ✅ إرجاع الـ Stock
-            foreach (var item in fullOrder.Items)
-            {
-                item.Product.StockQuantity += item.Quantity;
-                unitOfWork.Products.Update(item.Product);
-            }
+            // ✅ إرجاع الـ Stock (للتركيبة والمنتج)
+            await stockService.RestoreAsync(fullOrder.Items);
 
             fullOrder.Status = OrderStatus.Cancelled;
             unitOfWork.Orders.Update(fullOrder);

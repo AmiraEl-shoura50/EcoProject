@@ -19,6 +19,7 @@ public interface IProductService
     Task<PaginatedResultDto<ProductDto>> GetOffersAsync(ProductQueryParams queryParams);
     Task<StockSummaryDto> GetStockSummaryAsync(int sellerId);
     Task<int?> UpdateStockAsync(int productId, int sellerId, UpdateStockDto dto);
-
+    Task<ProductDto?> SaveOptionsAsync(int productId, int sellerId, SaveProductOptionsDto dto);
+    Task<VariantStockResultDto?> UpdateVariantStockAsync(int productId, int variantId, int sellerId, UpdateStockDto dto);
     Task<IEnumerable<ProductDto>> GetBestSellersAsync(int take);
 }

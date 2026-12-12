@@ -8,7 +8,8 @@ namespace ECommerce.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<CartItem> builder)
         {
-            builder.HasKey(ci => new { ci.CartId, ci.ProductId });
+            // VariantId دخل في المفتاح: نفس المنتج بلون/مقاس مختلف = سطر مختلف في السلة
+            builder.HasKey(ci => new { ci.CartId, ci.ProductId, ci.VariantId });
 
             builder.HasOne(ci => ci.Cart)
                 .WithMany(c => c.Items)
@@ -18,6 +19,9 @@ namespace ECommerce.Infrastructure.Persistence.Configurations
                 .WithMany()
                 .HasForeignKey(ci => ci.ProductId)
                 .OnDelete(DeleteBehavior.Restrict); // منمنعش حذف Product وهو موجود في كارت حد
+
+            // للبحث عن سلات فيها تركيبة اتقفلت أو اتمسحت
+            builder.HasIndex(ci => ci.VariantId);
         }
     }
 }

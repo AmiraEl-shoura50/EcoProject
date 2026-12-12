@@ -11,7 +11,8 @@ namespace ECommerce.Domain.Entities
 
         public int ProductId { get; set; }
         public Product Product { get; set; } = null!;
-
+        public int VariantId { get; set; }          // 0 = من غير خيارات
+        public string? OptionsText { get; set; }    // نص ثابت وقت الشراء: "اللون: أحمر · المقاس: M"
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
     }

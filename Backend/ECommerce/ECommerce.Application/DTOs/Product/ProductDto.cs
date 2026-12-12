@@ -26,4 +26,8 @@ public class ProductDto
     public bool IsHiddenBySeller { get; set; }
     public bool IsHiddenByAdmin { get; set; }
     public bool IsCategoryHidden { get; set; }
+
+    public bool HasOptions { get; set; }
+    public List<ProductOptionDto> Options { get; set; } = new();
+    public List<ProductVariantDto> Variants { get; set; } = new();
 }

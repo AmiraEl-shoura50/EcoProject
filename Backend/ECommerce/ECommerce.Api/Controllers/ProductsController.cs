@@ -158,4 +158,31 @@ public class ProductsController : ControllerBase
         var products = await _productService.GetBestSellersAsync(take);
         return Ok(products);
     }
+
+
+    [HttpPut("{id:int}/options")]
+    [Authorize(Roles = Roles.Seller)]
+    public async Task<IActionResult> SaveOptions(int id, [FromBody] SaveProductOptionsDto dto)
+    {
+        var sellerId = await GetCurrentSellerIdAsync();
+        if (sellerId is null) return Forbid();
+
+        var product = await _productService.SaveOptionsAsync(id, sellerId.Value, dto);
+        if (product is null) return NotFound();
+
+        return Ok(product);
+    }
+
+    [HttpPut("{id:int}/variants/{variantId:int}/stock")]
+    [Authorize(Roles = Roles.Seller)]
+    public async Task<IActionResult> UpdateVariantStock(int id, int variantId, [FromBody] UpdateStockDto dto)
+    {
+        var sellerId = await GetCurrentSellerIdAsync();
+        if (sellerId is null) return Forbid();
+
+        var result = await _productService.UpdateVariantStockAsync(id, variantId, sellerId.Value, dto);
+        if (result is null) return NotFound();
+
+        return Ok(result);
+    }
 }

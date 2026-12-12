@@ -31,6 +31,7 @@ public interface IUnitOfWork : IDisposable
 
     IGenericRepository<RefreshToken> RefreshTokens { get; }
     IProductImageRepository ProductImages { get; }
+    IProductVariantRepository Variants { get; }
 
     Task<int> SaveChangesAsync();
 }

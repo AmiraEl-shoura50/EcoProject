@@ -103,7 +103,8 @@ public class ProductService : IProductService
         product.Name = dto.Name;
         product.Description = dto.Description;
         product.Price = dto.Price;
-        product.StockQuantity = dto.StockQuantity;
+        // مخزون المنتج اللي له خيارات = مجموع التركيبات، فمبيتعدّلش من هنا
+        if (!product.HasOptions) product.StockQuantity = dto.StockQuantity;
         product.CategoryId = dto.CategoryId;
 
         _unitOfWork.Products.Update(product);
@@ -276,6 +277,12 @@ public class ProductService : IProductService
     // بترجّع الكمية الجديدة، أو null لو المنتج مش موجود أو مش بتاع البائع
     public async Task<int?> UpdateStockAsync(int productId, int sellerId, UpdateStockDto dto)
     {
+        var product = await _unitOfWork.Products.GetByIdAsync(productId);
+        if (product is null || product.SellerId != sellerId) return null;
+
+        if (product.HasOptions)
+            throw new InvalidOperationException("هذا المنتج له خيارات، عدّل مخزون كل تركيبة على حدة");
+
         var current = await _unitOfWork.Products.GetStockForSellerAsync(productId, sellerId);
         if (current is null) return null;
 
@@ -295,7 +302,7 @@ public class ProductService : IProductService
         return await _unitOfWork.Products.GetStockForSellerAsync(productId, sellerId);
     }
 
- 
+
 
     public async Task<IEnumerable<ProductDto>> GetBestSellersAsync(int take)
     {
@@ -306,5 +313,169 @@ public class ProductService : IProductService
         await ApplyDiscountsAsync(dtos);
 
         return dtos;
+    }
+
+    public async Task<ProductDto?> SaveOptionsAsync(int productId, int sellerId, SaveProductOptionsDto dto)
+    {
+        dto.Options ??= new();
+        dto.Variants ??= new();
+
+        var product = await _unitOfWork.Products.GetWithOptionsAsync(productId);
+        if (product is null || product.SellerId != sellerId) return null;
+
+        // الصور المربوطة لازم تكون من معرض المنتج نفسه
+        var galleryIds = (await _unitOfWork.ProductImages.GetByProductAsync(productId)).Select(i => i.Id).ToHashSet();
+        if (dto.Options.SelectMany(o => o.Values).Any(v => v.ImageId is { } id && !galleryIds.Contains(id)))
+            throw new InvalidOperationException("إحدى الصور المربوطة غير موجودة في معرض المنتج");
+
+        var cmp = StringComparer.OrdinalIgnoreCase;
+
+        // ===== 1) الخيارات والقيم: تحديث الموجود، إضافة الجديد، وإعادة فتح أي قيمة مقفولة رجعت =====
+        var keptOptions = new List<ProductOption>();
+        var keptValues = new HashSet<ProductOptionValue>();
+        var valueLookup = new List<Dictionary<string, ProductOptionValue>>(); // نص القيمة -> الكيان، لكل خيار
+
+        for (var i = 0; i < dto.Options.Count; i++)
+        {
+            var input = dto.Options[i];
+            var name = input.Name.Trim();
+
+            var option = input.Id is { } optionId
+                ? product.Options.FirstOrDefault(o => o.Id == optionId)
+                    ?? throw new InvalidOperationException("أحد الخيارات غير موجود، حدّث الصفحة وحاول مرة أخرى")
+                : product.Options.FirstOrDefault(o => cmp.Equals(o.Name, name) && !keptOptions.Contains(o));
+
+            if (option is not null && keptOptions.Contains(option))
+                throw new InvalidOperationException("خيار مكرر في الطلب");
+
+            if (option is null)
+            {
+                option = new ProductOption();
+                product.Options.Add(option);
+            }
+
+            option.Name = name;
+            option.SortOrder = i;
+            keptOptions.Add(option);
+
+            var lookup = new Dictionary<string, ProductOptionValue>(cmp);
+
+            for (var j = 0; j < input.Values.Count; j++)
+            {
+                var valueInput = input.Values[j];
+                var text = valueInput.Value.Trim();
+
+                var value = valueInput.Id is { } valueId
+                    ? option.Values.FirstOrDefault(v => v.Id == valueId)
+                        ?? throw new InvalidOperationException("إحدى القيم غير موجودة، حدّث الصفحة وحاول مرة أخرى")
+                    : option.Values.FirstOrDefault(v => cmp.Equals(v.Value, text) && !keptValues.Contains(v));
+
+                if (value is not null && keptValues.Contains(value))
+                    throw new InvalidOperationException("قيمة مكررة في الطلب");
+
+                if (value is null)
+                {
+                    value = new ProductOptionValue();
+                    option.Values.Add(value);
+                }
+
+                value.Value = text;
+                value.SortOrder = j;
+                value.IsActive = true;
+                value.ProductImageId = valueInput.ImageId;
+
+                keptValues.Add(value);
+                lookup[text] = value;
+            }
+
+            valueLookup.Add(lookup);
+        }
+
+        // ===== 2) التركيبات: تحديث الموجود (حتى المقفول بيتفتح)، وإضافة الجديد =====
+        var keptVariants = new HashSet<ProductVariant>();
+
+        foreach (var input in dto.Variants)
+        {
+            var value1 = valueLookup[0][input.Value1.Trim()];
+            var value2 = valueLookup.Count > 1 ? valueLookup[1][input.Value2!.Trim()] : null;
+
+            // القيمة الجديدة Id بتاعها 0، فعمرها ما هتطابق تركيبة قديمة
+            var variant = product.Variants.FirstOrDefault(x =>
+                x.Option1ValueId == value1.Id && x.Option2ValueId == value2?.Id);
+
+            if (variant is null)
+            {
+                variant = new ProductVariant { Option1Value = value1, Option2Value = value2 };
+                product.Variants.Add(variant);
+            }
+
+            variant.StockQuantity = input.StockQuantity;
+            variant.IsActive = true;
+            keptVariants.Add(variant);
+        }
+
+        // ===== 3) اللي اتشال: يتقفل لو اتطلب قبل كده، وإلا يتمسح =====
+        var removedVariants = product.Variants.Where(x => x.IsActive && !keptVariants.Contains(x)).ToList();
+        var removedValues = product.Options.SelectMany(o => o.Values)
+            .Where(v => v.IsActive && !keptValues.Contains(v)).ToList();
+
+        var ordered = await _unitOfWork.Variants.GetOrderedVariantIdsAsync(removedVariants.Select(x => x.Id).ToList());
+
+        foreach (var variant in removedVariants)
+        {
+            if (ordered.Contains(variant.Id)) variant.IsActive = false;
+            else product.Variants.Remove(variant);
+        }
+
+        foreach (var value in removedValues)
+        {
+            var stillReferenced = product.Variants.Any(x =>
+                x.Option1ValueId == value.Id || x.Option2ValueId == value.Id);
+
+            if (stillReferenced) value.IsActive = false;
+            else value.Option.Values.Remove(value);
+        }
+
+        foreach (var option in product.Options.Where(o => o.Values.Count == 0).ToList())
+            product.Options.Remove(option);
+
+        // ===== 4) المخزون الكلي والعلامة =====
+        product.HasOptions = dto.Options.Count > 0;
+        if (product.HasOptions)
+            product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
+
+        await _unitOfWork.SaveChangesAsync();
+
+        var fresh = await _unitOfWork.Products.GetWithDetailsAsync(productId);
+        var result = _mapper.Map<ProductDto>(fresh);
+        await ApplyDiscountsAsync(new[] { result });
+        return result;
+    }
+
+    public async Task<VariantStockResultDto?> UpdateVariantStockAsync(
+        int productId, int variantId, int sellerId, UpdateStockDto dto)
+    {
+        var current = await _unitOfWork.Variants.GetStockForSellerAsync(variantId, productId, sellerId);
+        if (current is null) return null;
+
+        if (dto.Mode == "add")
+        {
+            if ((long)current.Value + dto.Quantity > StockRules.MaxStock)
+                throw new InvalidOperationException("الكمية بعد الإضافة تتجاوز الحد الأقصى (1,000,000)");
+
+            await _unitOfWork.Variants.AddStockAsync(variantId, productId, sellerId, dto.Quantity);
+        }
+        else
+        {
+            await _unitOfWork.Variants.SetStockAsync(variantId, productId, sellerId, dto.Quantity);
+        }
+
+        await _unitOfWork.Variants.SyncProductStockAsync(productId);
+
+        return new VariantStockResultDto
+        {
+            VariantStockQuantity = await _unitOfWork.Variants.GetStockForSellerAsync(variantId, productId, sellerId) ?? 0,
+            ProductStockQuantity = await _unitOfWork.Products.GetStockForSellerAsync(productId, sellerId) ?? 0
+        };
     }
 }

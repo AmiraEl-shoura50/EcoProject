@@ -24,8 +24,18 @@ public class ProductRepository : GenericRepository<Product>, IProductRepository
         .Include(p => p.Category).ThenInclude(c => c.ParentCategory)
         .Include(p => p.Seller)
         .Include(p => p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
+        .Include(p => p.Options.OrderBy(o => o.SortOrder))
+            .ThenInclude(o => o.Values.OrderBy(v => v.SortOrder))
+        .Include(p => p.Variants)
+        .AsSplitQuery() // عشان الـ Includes المتعددة ميعملوش ضرب كارتيزي
         .FirstOrDefaultAsync(p => p.Id == id);
-    public async Task<(List<Product> Items, int TotalCount)> SearchAsync(ProductQueryParams queryParams)
+
+    public async Task<Product?> GetWithOptionsAsync(int id)
+        => await _dbSet
+            .Include(p => p.Options).ThenInclude(o => o.Values)
+            .Include(p => p.Variants)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(p => p.Id == id); public async Task<(List<Product> Items, int TotalCount)> SearchAsync(ProductQueryParams queryParams)
     {
         var query = _dbSet
             .Include(p => p.Category).ThenInclude(c => c.ParentCategory)
@@ -213,4 +223,10 @@ public class ProductRepository : GenericRepository<Product>, IProductRepository
 
     public async Task<int> CountHiddenBySellerAsync(int sellerId)
         => await _dbSet.CountAsync(p => p.SellerId == sellerId && (p.IsHiddenBySeller || p.IsHiddenByAdmin));
-} 
+
+
+
+}
+
+
+

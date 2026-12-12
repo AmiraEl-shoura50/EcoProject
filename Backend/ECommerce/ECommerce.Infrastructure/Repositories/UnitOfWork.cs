@@ -1,4 +1,5 @@
-﻿using ECommerce.Application.Interfaces.Repositories;
+﻿using DocumentFormat.OpenXml.VariantTypes;
+using ECommerce.Application.Interfaces.Repositories;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Persistence;
 
@@ -33,6 +34,7 @@ public class UnitOfWork : IUnitOfWork
         Dashboard = new DashboardRepository(_context);
         ProductImages = new ProductImageRepository(_context);
         Settlements = new SettlementRepository(_context);
+        Variants = new ProductVariantRepository(_context);
     }
 
     public IProductRepository Products { get; }
@@ -59,6 +61,7 @@ public class UnitOfWork : IUnitOfWork
     public IDashboardRepository Dashboard { get; }
     public IProductImageRepository ProductImages { get; }
     public ISettlementRepository Settlements { get; }
+    public IProductVariantRepository Variants { get; }
     public async Task<int> SaveChangesAsync() => await _context.SaveChangesAsync();
 
     public void Dispose() => _context.Dispose();

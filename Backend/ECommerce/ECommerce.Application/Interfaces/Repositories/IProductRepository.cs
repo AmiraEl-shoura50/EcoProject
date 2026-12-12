@@ -25,4 +25,6 @@ public interface IProductRepository : IGenericRepository<Product>
     Task<int> CountBySellerAsync(int sellerId, bool visibleOnly = false);
     Task<List<Product>> GetBestSellersAsync(int take, DateTime sinceUtc);
 
+    Task<Product?> GetWithOptionsAsync(int id); // بالخيارات والقيم والتركيبات (Tracked، للتعديل)
+
 }

@@ -12,12 +12,18 @@ public class CheckoutService : ICheckoutService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPricingService _pricingService;
     private readonly IEmailService _emailService;
+    private readonly IStockService _stockService;
 
-    public CheckoutService(IUnitOfWork unitOfWork, IPricingService pricingService, IEmailService emailService)
+    public CheckoutService(
+        IUnitOfWork unitOfWork,
+        IPricingService pricingService,
+        IEmailService emailService,
+        IStockService stockService)
     {
         _unitOfWork = unitOfWork;
         _pricingService = pricingService;
         _emailService = emailService;
+        _stockService = stockService;
     }
 
     public async Task<CheckoutResponseDto?> CheckoutAsync(int customerId, int paymentMethodId)
@@ -31,7 +37,9 @@ public class CheckoutService : ICheckoutService
         var unavailable = await _unitOfWork.Products.GetUnavailableIdsAsync(cart.Items.Select(i => i.ProductId).ToList());
         if (unavailable.Count > 0) return null;
 
-        if (cart.Items.Any(i => i.Product.StockQuantity < i.Quantity)) return null;
+        // يتحقق من التركيبات والمخزون ويخصمهم (null = في سطر غير صالح، ومفيش حاجة اتغيّرت)
+        var optionTexts = await _stockService.TryDeductAsync(cart.Items.ToList());
+        if (optionTexts is null) return null;
 
         // دفتر الأسعار بيتحمّل مرة واحدة لكل الدفعة
         var priceBook = await _pricingService.LoadAsync();
@@ -66,13 +74,13 @@ public class CheckoutService : ICheckoutService
                 order.Items.Add(new OrderItem
                 {
                     ProductId = item.ProductId,
+                    VariantId = item.VariantId,
+                    OptionsText = optionTexts.GetValueOrDefault(item.VariantId),
                     Quantity = item.Quantity,
                     UnitPrice = unitPrice
                 });
 
                 total += unitPrice * item.Quantity;
-                item.Product.StockQuantity -= item.Quantity;
-                _unitOfWork.Products.Update(item.Product);
             }
 
             order.TotalAmount = total;

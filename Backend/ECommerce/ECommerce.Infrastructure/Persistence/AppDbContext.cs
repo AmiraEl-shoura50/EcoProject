@@ -34,6 +34,9 @@ namespace ECommerce.Infrastructure.Persistence
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<ProductImage> ProductImages { get; set; }
         public DbSet<PaymentGroup> PaymentGroups { get; set; }
+        public DbSet<ProductOption> ProductOptions { get; set; }
+        public DbSet<ProductOptionValue> ProductOptionValues { get; set; }
+        public DbSet<ProductVariant> ProductVariants { get; set; }
         public DbSet<Settlement> Settlements { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {

@@ -622,6 +622,11 @@
         "Name": "dto",
         "Type": "ECommerce.Application.DTOs.Cart.UpdateCartItemDto",
         "IsRequired": true
+      },
+      {
+        "Name": "variantId",
+        "Type": "System.Int32",
+        "IsRequired": false
       }
     ],
     "ReturnTypes": []
@@ -638,6 +643,11 @@
         "Name": "productId",
         "Type": "System.Int32",
         "IsRequired": true
+      },
+      {
+        "Name": "variantId",
+        "Type": "System.Int32",
+        "IsRequired": false
       }
     ],
     "ReturnTypes": []
@@ -1555,6 +1565,27 @@
   },
   {
     "ContainingType": "ECommerce.API.Controllers.ProductsController",
+    "Method": "SaveOptions",
+    "RelativePath": "api/Products/{id}/options",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "ECommerce.Application.DTOs.Product.SaveProductOptionsDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ECommerce.API.Controllers.ProductsController",
     "Method": "UpdateStock",
     "RelativePath": "api/Products/{id}/stock",
     "HttpMethod": "PUT",
@@ -1563,6 +1594,32 @@
     "Parameters": [
       {
         "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "ECommerce.Application.DTOs.Product.UpdateStockDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ECommerce.API.Controllers.ProductsController",
+    "Method": "UpdateVariantStock",
+    "RelativePath": "api/Products/{id}/variants/{variantId}/stock",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "variantId",
         "Type": "System.Int32",
         "IsRequired": true
       },

@@ -18,6 +18,7 @@ public class OrderService : IOrderService
     private readonly IFileStorageService _fileStorageService;
     private readonly IPaymentService _paymentService;
     private readonly IPricingService _pricingService;
+    private readonly IStockService _stockService;
 
     public OrderService(
      IUnitOfWork unitOfWork,
@@ -26,7 +27,8 @@ public class OrderService : IOrderService
      INotificationService notificationService,
      IFileStorageService fileStorageService,
      IPaymentService paymentService,
-     IPricingService pricingService)
+     IPricingService pricingService,
+     IStockService stockService)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -35,6 +37,7 @@ public class OrderService : IOrderService
         _fileStorageService = fileStorageService;
         _paymentService = paymentService;
         _pricingService = pricingService;
+        _stockService = stockService;
     }
 
 
@@ -51,11 +54,10 @@ public class OrderService : IOrderService
         var unavailable = await _unitOfWork.Products.GetUnavailableIdsAsync(cart.Items.Select(i => i.ProductId).ToList());
         if (unavailable.Count > 0)
             return Enumerable.Empty<CheckoutResultDto>();
-        foreach (var item in cart.Items)
-        {
-            if (item.Product.StockQuantity < item.Quantity)
-                return Enumerable.Empty<CheckoutResultDto>();
-        }
+        // يتحقق من التركيبات والمخزون ويخصمهم (null = في سطر غير صالح، ومفيش حاجة اتغيّرت)
+        var optionTexts = await _stockService.TryDeductAsync(cart.Items.ToList());
+        if (optionTexts is null)
+            return Enumerable.Empty<CheckoutResultDto>();
 
         // ✅ دفتر الأسعار بيتحمّل مرة واحدة لكل الطلب
         var priceBook = await _pricingService.LoadAsync();
@@ -84,13 +86,13 @@ public class OrderService : IOrderService
                 order.Items.Add(new OrderItem
                 {
                     ProductId = item.ProductId,
+                    VariantId = item.VariantId,
+                    OptionsText = optionTexts.GetValueOrDefault(item.VariantId),
                     Quantity = item.Quantity,
                     UnitPrice = unitPrice
                 });
 
                 totalAmount += unitPrice * item.Quantity;
-                item.Product.StockQuantity -= item.Quantity;
-                _unitOfWork.Products.Update(item.Product);
             }
 
             order.TotalAmount = totalAmount;
@@ -249,11 +251,7 @@ public class OrderService : IOrderService
             order.Status != OrderStatus.Confirmed)
             return false;
 
-        foreach (var item in order.Items)
-        {
-            item.Product.StockQuantity += item.Quantity;
-            _unitOfWork.Products.Update(item.Product);
-        }
+        await _stockService.RestoreAsync(order.Items);
 
         order.Status = OrderStatus.Cancelled;
         _unitOfWork.Orders.Update(order);
@@ -289,11 +287,7 @@ public class OrderService : IOrderService
         // ✅ لو البائع ألغى الطلب، نرجّع الكميات للمخزون (زي إلغاء العميل بالظبط)
         if (status == OrderStatus.Cancelled)
         {
-            foreach (var item in order.Items)
-            {
-                item.Product.StockQuantity += item.Quantity;
-                _unitOfWork.Products.Update(item.Product);
-            }
+            await _stockService.RestoreAsync(order.Items);
         }
 
         order.Status = status;

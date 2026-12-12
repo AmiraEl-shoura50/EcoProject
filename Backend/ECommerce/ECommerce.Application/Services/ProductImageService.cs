@@ -81,7 +81,9 @@ public class ProductImageService : IProductImageService
                     finalList.Add(image);
                 }
             }
-
+            // القيم المربوطة بالصور المحذوفة لازم تتفك الأول (الـ FK مفيهوش Cascade)
+            if (removed.Count > 0)
+                await _unitOfWork.ProductImages.UnlinkOptionValuesAsync(removed.Select(i => i.Id).ToList());
             // الأولى في الترتيب هي الصورة الرئيسية (بتظهر في الكروت والسلة والطلبات)
             product.ImageUrl = finalList.FirstOrDefault()?.ImageUrl;
             _unitOfWork.Products.Update(product);

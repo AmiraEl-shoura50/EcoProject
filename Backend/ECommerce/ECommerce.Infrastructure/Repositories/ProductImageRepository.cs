@@ -14,4 +14,9 @@ public class ProductImageRepository : GenericRepository<ProductImage>, IProductI
             .Where(i => i.ProductId == productId)
             .OrderBy(i => i.SortOrder).ThenBy(i => i.Id)
             .ToListAsync();
+
+    public async Task<int> UnlinkOptionValuesAsync(IReadOnlyCollection<int> imageIds)
+        => await _context.Set<ProductOptionValue>()
+            .Where(v => v.ProductImageId != null && imageIds.Contains(v.ProductImageId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.ProductImageId, (int?)null));
 }
