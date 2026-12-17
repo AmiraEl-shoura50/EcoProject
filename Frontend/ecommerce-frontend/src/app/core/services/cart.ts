@@ -41,15 +41,19 @@ export class CartService {
     );
   }
 
-  updateItem(productId: number, quantity: number) {
-    return this.http.put<ApiResponse<null>>(`${this.apiUrl}/items/${productId}`, { quantity }).pipe(
-      tap(() => this.loadCart())
-    );
+    // variantId = 0 للمنتجات من غير خيارات، فالاستدعاءات القديمة بتفضل شغالة
+  updateItem(productId: number, quantity: number, variantId: number = 0) {
+    return this.http.put<ApiResponse<null>>(
+      `${this.apiUrl}/items/${productId}`,
+      { quantity },
+      { params: { variantId } }
+    ).pipe(tap(() => this.loadCart()));
   }
 
-  removeItem(productId: number) {
-    return this.http.delete<ApiResponse<null>>(`${this.apiUrl}/items/${productId}`).pipe(
-      tap(() => this.loadCart())
-    );
+  removeItem(productId: number, variantId: number = 0) {
+    return this.http.delete<ApiResponse<null>>(
+      `${this.apiUrl}/items/${productId}`,
+      { params: { variantId } }
+    ).pipe(tap(() => this.loadCart()));
   }
 }

@@ -8,10 +8,15 @@
       <!-- ملخص سريع -->
       <div class="bg-white rounded-xl p-6 mb-6">
         <h2 class="font-serif text-lg text-brand-black mb-4">ملخص الطلب</h2>
-        @for (item of cartService.cart()!.items; track item.productId) {
-          <div class="flex items-center justify-between text-sm py-2 border-b border-gray-50 last:border-0">
-            <span class="text-brand-brown">{{ item.productName }} × {{ item.quantity }}</span>
-            <span class="text-brand-black font-medium">{{ item.subtotal | number }} جنيه</span>
+                @for (item of cartService.cart()!.items; track item.productId + '-' + item.variantId) {
+          <div class="flex items-center justify-between gap-3 text-sm py-2 border-b border-gray-50 last:border-0">
+            <div class="min-w-0">
+              <span class="text-brand-brown">{{ item.productName }} × {{ item.quantity }}</span>
+              @if (item.optionsText) {
+                <p class="text-xs text-gray-400 mt-0.5">{{ item.optionsText }}</p>
+              }
+            </div>
+            <span class="text-brand-black font-medium shrink-0">{{ item.subtotal | number }} جنيه</span>
           </div>
         }
         <div class="flex items-center justify-between text-lg font-semibold mt-4 pt-4 border-t border-gray-100">

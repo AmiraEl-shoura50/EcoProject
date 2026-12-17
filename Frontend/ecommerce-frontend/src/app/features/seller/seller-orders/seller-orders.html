@@ -95,7 +95,7 @@
             </div>
             <div>
               <p class="text-xs text-brand-brown mb-0.5">الهاتف</p>
-              <p class="text-brand-black font-medium" dir="ltr">{{ order.customerPhone || '—' }}</p>
+              <p class="text-brand-black font-medium text-right" dir="ltr">{{ order.customerPhone || '—' }}</p>
             </div>
             <div>
               <p class="text-xs text-brand-brown mb-0.5">العنوان</p>
@@ -105,7 +105,7 @@
 
           <!-- المنتجات -->
           <div class="space-y-3 border-t border-gray-100 mt-4 pt-4">
-            @for (item of order.items; track item.productId) {
+            @for (item of order.items; track item.productId + '-' + item.variantId) {
               <div class="flex items-center gap-3">
                 <div class="w-14 h-14 bg-gray-100 rounded-lg overflow-hidden shrink-0">
                   @if (item.productImageUrl) {
@@ -114,6 +114,9 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <p class="text-sm text-brand-black line-clamp-1">{{ item.productName }}</p>
+                                      @if (item.optionsText) {
+                      <p class="text-xs text-brand-brown">{{ item.optionsText }}</p>
+                    }
                   <p class="text-xs text-brand-brown">الكمية: {{ item.quantity }}</p>
                 </div>
                 <p class="text-sm font-medium text-brand-black">{{ item.subtotal | number }} جنيه</p>
@@ -175,6 +178,7 @@
           }
           <!-- الإجراءات -->
           <div class="mt-4">
+
 
             @if (needsReview(order)) {
 

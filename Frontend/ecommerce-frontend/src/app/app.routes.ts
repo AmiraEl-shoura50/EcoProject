@@ -202,6 +202,12 @@ export const routes: Routes = [
   canActivate: [roleGuard('Customer')]
 },
 {
+  path: 'products',
+  title: 'كل المنتجات | Smart Shop',
+  data: { showAll: true },
+  loadComponent: () => import('./features/search/search-results/search-results').then(m => m.SearchResults)
+},
+{
   path: '**',
   title: 'الصفحة غير موجودة | Smart Shop',
   loadComponent: () => import('./features/not-found/not-found/not-found').then(m => m.NotFound)

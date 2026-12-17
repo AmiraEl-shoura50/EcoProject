@@ -12,7 +12,8 @@ public class ProductVariant
 
     public int? Option2ValueId { get; set; } // null لو المنتج ليه خيار واحد بس
     public ProductOptionValue? Option2Value { get; set; }
-
+    // Concurrency Token: بيمنع بيع نفس القطعة مرتين لو عميلين اشتروا في نفس اللحظة
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     public int StockQuantity { get; set; }
     public bool IsActive { get; set; } = true;
 } 

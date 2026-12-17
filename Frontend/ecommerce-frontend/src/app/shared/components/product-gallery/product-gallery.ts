@@ -15,7 +15,8 @@ export class ProductGallery {
 
   images = input<string[]>([]);
   alt = input<string>('');
-
+  // لو اتحدد، الـ Gallery يعرض الصورة دي (لو موجودة في images) من غير ما يرجع لأول صورة
+  focusUrl = input<string | null>(null);
   selectedIndex = signal<number>(0);
   isOpen = signal<boolean>(false);
 
@@ -28,6 +29,15 @@ export class ProductGallery {
       untracked(() => {
         this.selectedIndex.set(0);
         this.isOpen.set(false);
+        });
+       });
+        effect(() => {
+      const url = this.focusUrl();
+      if (!url) return;
+
+      untracked(() => {
+        const index = this.images().indexOf(url);
+        if (index >= 0) this.selectedIndex.set(index);
       });
     });
   }

@@ -23,7 +23,8 @@ namespace ECommerce.Domain.Entities
         public string? ImageUrl { get; set; }
         // بيتحدّث مع StockQuantity في RecalculateStock (الخطوة 2)، ومبيتعدّلش من أي مكان تاني
         public bool HasOptions { get; set; }
-
+        // Concurrency Token: SQL Server بيغيّره تلقائيًا مع كل تعديل على الصف
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
         public ICollection<ProductOption> Options { get; set; } = new List<ProductOption>();
         public ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
         public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();

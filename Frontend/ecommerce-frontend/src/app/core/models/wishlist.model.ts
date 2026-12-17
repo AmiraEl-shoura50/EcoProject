@@ -6,6 +6,7 @@ export interface WishlistItem {
   stockQuantity: number;
   rating: number;
   originalPrice: number;
+  hasOptions: boolean;
 }
 
 export interface Wishlist {

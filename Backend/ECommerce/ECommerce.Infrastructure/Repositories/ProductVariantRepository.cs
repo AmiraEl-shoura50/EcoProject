@@ -78,4 +78,26 @@ public class ProductVariantRepository : GenericRepository<ProductVariant>, IProd
             .Where(v => ids.Contains(v.Id))
             .ToListAsync();
     }
+    public async Task<List<ProductVariant>> GetLowStockForSellerAsync(int sellerId, int lowThreshold, int take)
+    => await _dbSet
+        .AsNoTracking()
+        .Include(v => v.Product)
+        .Include(v => v.Option1Value).ThenInclude(x => x.Option)
+        .Include(v => v.Option2Value).ThenInclude(x => x!.Option)
+        .Where(v => v.Product.SellerId == sellerId && v.IsActive
+                    && v.Product.HasOptions && v.StockQuantity <= lowThreshold)
+        .OrderBy(v => v.StockQuantity).ThenBy(v => v.ProductId).ThenBy(v => v.Id)
+        .Take(take)
+        .AsSplitQuery()
+        .ToListAsync();
+
+    public async Task<(int OutOfStock, int LowStock)> GetVariantStockSummaryForSellerAsync(int sellerId, int lowThreshold)
+    {
+        var baseQuery = _dbSet.Where(v => v.Product.SellerId == sellerId && v.IsActive && v.Product.HasOptions);
+
+        var outOfStock = await baseQuery.CountAsync(v => v.StockQuantity <= 0);
+        var lowStock = await baseQuery.CountAsync(v => v.StockQuantity > 0 && v.StockQuantity <= lowThreshold);
+
+        return (outOfStock, lowStock);
+    }
 }

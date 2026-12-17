@@ -271,7 +271,29 @@ public class ProductService : IProductService
 
         var hidden = await _unitOfWork.Products.CountHiddenBySellerAsync(sellerId);
 
-        return new StockSummaryDto { OutOfStock = outOfStock, LowStock = lowStock, HiddenCount = hidden };
+        var (variantOut, variantLow) = await _unitOfWork.Variants
+            .GetVariantStockSummaryForSellerAsync(sellerId, StockRules.LowStockThreshold);
+
+        var lowVariants = await _unitOfWork.Variants
+            .GetLowStockForSellerAsync(sellerId, StockRules.LowStockThreshold, 10);
+
+        return new StockSummaryDto
+        {
+            OutOfStock = outOfStock,
+            LowStock = lowStock,
+            HiddenCount = hidden,
+            VariantOutOfStock = variantOut,
+            VariantLowStock = variantLow,
+            LowStockVariants = lowVariants.Select(v => new LowStockVariantDto
+            {
+                ProductId = v.ProductId,
+                ProductName = v.Product.Name,
+                ProductImageUrl = v.Product.ImageUrl,
+                VariantId = v.Id,
+                OptionsText = VariantInfo.OptionsText(v),
+                StockQuantity = v.StockQuantity
+            }).ToList()
+        };
     }
 
     // بترجّع الكمية الجديدة، أو null لو المنتج مش موجود أو مش بتاع البائع

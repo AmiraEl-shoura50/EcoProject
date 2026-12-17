@@ -3,16 +3,17 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, Subscription,Observable, debounceTime, distinctUntilChanged, map , switchMap, catchError, of} from 'rxjs';
-import { LucideAngularModule, Plus, Pencil, Trash2, X, Search, ImagePlus ,Eye ,EyeOff} from 'lucide-angular';
+import { Subject, Subscription, Observable, debounceTime, distinctUntilChanged, map, switchMap, catchError, of } from 'rxjs';
+import { LucideAngularModule, Plus, Pencil, Trash2, X, Search, ImagePlus, Eye, EyeOff } from 'lucide-angular';
 import { ProductService } from '../../../core/services/product';
 import { CategoryService } from '../../../core/services/category';
 import { ToastService } from '../../../core/services/toast';
 import { Product, StockSummary } from '../../../core/models/product.model';
 import { Category } from '../../../core/models/category.model';
 import { GalleryEditor, GalleryItem } from '../../../shared/components/gallery-editor/gallery-editor';
+import { ProductOptionsEditor } from '../product-options-editor/product-options-editor';
 
-type StockFilter = 'all' | 'attention' | 'low' | 'out'| 'hidden';
+type StockFilter = 'all' | 'attention' | 'low' | 'out' | 'hidden';
 
 interface StockTab {
   key: StockFilter;
@@ -25,7 +26,7 @@ const STOCK_FILTERS: StockFilter[] = ['all', 'attention', 'low', 'out', 'hidden'
 @Component({
   selector: 'app-seller-products',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule, GalleryEditor],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule, GalleryEditor, ProductOptionsEditor],
   templateUrl: './seller-products.html',
   styleUrl: './seller-products.css'
 })
@@ -36,13 +37,17 @@ export class SellerProducts implements OnInit {
   readonly CloseIcon = X;
   readonly SearchIcon = Search;
   readonly ImageIcon = ImagePlus;
-    readonly EyeIcon = Eye;
-    readonly EyeOffIcon = EyeOff;
+  readonly EyeIcon = Eye;
+  readonly EyeOffIcon = EyeOff;
+
   togglingId = signal<number | null>(null);
   products = signal<Product[]>([]);
   categories = signal<Category[]>([]);
   isLoading = signal<boolean>(true);
   deletingId = signal<number | null>(null);
+
+  // ---- محرر خيارات المنتج ----
+  optionsProductId = signal<number | null>(null); // المنتج اللي محرر خياراته مفتوح
 
   // ---- البحث المباشر ----
   searchTerm = signal<string>('');
@@ -61,14 +66,15 @@ export class SellerProducts implements OnInit {
   stockTabs = computed<StockTab[]>(() => {
     const summary = this.stockSummary();
 
-
-    
     return [
       { key: 'all', label: 'كل المنتجات', count: null },
       { key: 'attention', label: 'يحتاج انتباه', count: summary ? summary.lowStock + summary.outOfStock : null },
       { key: 'low', label: 'قاربت على النفاد', count: summary ? summary.lowStock : null },
       { key: 'out', label: 'نفذت', count: summary ? summary.outOfStock : null },
-      { key: 'hidden', label: 'مخفية', count: summary ? summary.hiddenCount : null } 
+      { key: 'hidden', label: 'مخفية', count: summary ? summary.hiddenCount : null },
+       { key: 'attention', label: 'يحتاج انتباه', count: summary ? summary.lowStock + summary.outOfStock + summary.variantLowStock + summary.variantOutOfStock : null },
+      { key: 'low', label: 'قاربت على النفاد', count: summary ? summary.lowStock + summary.variantLowStock : null },
+      { key: 'out', label: 'نفذت', count: summary ? summary.outOfStock + summary.variantOutOfStock : null },
     ];
   });
 
@@ -92,13 +98,12 @@ export class SellerProducts implements OnInit {
   editingProduct = signal<Product | null>(null);
   gallery = signal<GalleryItem[]>([]);
   isLoadingImages = signal<boolean>(false);
-  
+
   isSaving = signal<boolean>(false);
 
   productForm: FormGroup;
 
   private readonly pageSize = 8;
-  // private readonly maxImageSize = 5 * 1024 * 1024; // 5MB
   private originalImageIds: number[] = [];
   private productsRequest?: Subscription;
   private destroyRef = inject(DestroyRef);
@@ -260,9 +265,10 @@ export class SellerProducts implements OnInit {
     });
   }
 
-   openCreate(): void {
+  openCreate(): void {
     this.editingProduct.set(null);
     this.productForm.reset({ name: '', description: '', price: null, stockQuantity: 0, categoryId: null });
+    this.productForm.get('stockQuantity')?.enable();
     this.gallery.set([]);
     this.originalImageIds = [];
     this.isModalOpen.set(true);
@@ -277,6 +283,12 @@ export class SellerProducts implements OnInit {
       stockQuantity: product.stockQuantity,
       categoryId: product.categoryId
     });
+
+    // مخزون المنتج اللي له خيارات = مجموع التركيبات، فبيتعدّل من محرر الخيارات بس
+    const stockControl = this.productForm.get('stockQuantity');
+    if (product.hasOptions) stockControl?.disable();
+    else stockControl?.enable();
+
     this.gallery.set([]);
     this.originalImageIds = [];
     this.isModalOpen.set(true);
@@ -302,13 +314,24 @@ export class SellerProducts implements OnInit {
     this.isModalOpen.set(false);
   }
 
- 
-   save(): void {
+  // ---- محرر الخيارات ----
+  openOptions(product: Product): void {
+    this.optionsProductId.set(product.id);
+  }
+
+  onOptionsSaved(): void {
+    this.optionsProductId.set(null);
+    this.loadProducts();
+    this.loadStockSummary();
+  }
+
+  save(): void {
     if (this.productForm.invalid) {
       this.productForm.markAllAsTouched();
       return;
     }
 
+    // getRawValue عشان خانة الكمية المقفولة (منتج له خيارات) تفضل ضمن القيم
     const value = this.productForm.getRawValue();
 
     // الأسماء بحرف كبير عشان تطابق CreateProductDto / UpdateProductDto (الصور بقت ليها طلب منفصل)
@@ -401,7 +424,8 @@ export class SellerProducts implements OnInit {
     });
   }
 
-    openStockEdit(product: Product): void {
+  // ---- تعديل الكمية السريع (للمنتجات من غير خيارات) ----
+  openStockEdit(product: Product): void {
     this.stockEditId.set(product.id);
     this.stockMode.set('add');
     this.stockValue.set(null);
@@ -458,7 +482,8 @@ export class SellerProducts implements OnInit {
       error: () => this.isSavingStock.set(false) // رسالة الخطأ بتظهر من الـ Interceptor
     });
   }
-    toggleVisibility(product: Product): void {
+
+  toggleVisibility(product: Product): void {
     if (product.isHiddenByAdmin) return; // إخفاء الإدارة مش بيتغيّر من البائع
 
     const hide = !product.isHiddenBySeller;

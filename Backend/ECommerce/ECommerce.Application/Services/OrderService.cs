@@ -5,7 +5,7 @@ using ECommerce.Application.Interfaces.Repositories;
 using ECommerce.Application.Interfaces.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Domain.Enums;
-
+using ECommerce.Application.Common;
 namespace ECommerce.Application.Services;
 
 public class OrderService : IOrderService
@@ -20,6 +20,7 @@ public class OrderService : IOrderService
     private readonly IPricingService _pricingService;
     private readonly IStockService _stockService;
 
+    private readonly IVariantImageService _variantImages;
     public OrderService(
      IUnitOfWork unitOfWork,
      IMapper mapper,
@@ -28,7 +29,8 @@ public class OrderService : IOrderService
      IFileStorageService fileStorageService,
      IPaymentService paymentService,
      IPricingService pricingService,
-     IStockService stockService)
+     IStockService stockService,
+     IVariantImageService variantImages)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -38,6 +40,7 @@ public class OrderService : IOrderService
         _paymentService = paymentService;
         _pricingService = pricingService;
         _stockService = stockService;
+        _variantImages = variantImages;
     }
 
 
@@ -101,7 +104,16 @@ public class OrderService : IOrderService
         }
 
         cart.Items.Clear();
-        await _unitOfWork.SaveChangesAsync();
+
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (ConcurrencyException)
+        {
+            // عميل تاني اشترى من نفس المخزون في نفس اللحظة، ومفيش حاجة اتحفظت
+            return Enumerable.Empty<CheckoutResultDto>();
+        }
 
         var results = new List<CheckoutResultDto>();
         var allCreatedOrders = new List<Order>();
@@ -150,6 +162,8 @@ public class OrderService : IOrderService
                 PaymentUrl = paymentUrl
             });
         }
+
+        await _variantImages.ApplyAsync(results.SelectMany(r => r.Order.Items));
 
         return results;
     }
@@ -263,8 +277,12 @@ public class OrderService : IOrderService
     public async Task<IEnumerable<SellerOrderDto>> GetOrdersForSellerAsync(int sellerId)
     {
         var orders = await _unitOfWork.Orders.GetBySellerAsync(sellerId);
-        return _mapper.Map<IEnumerable<SellerOrderDto>>(orders);
+        var dtos = _mapper.Map<List<SellerOrderDto>>(orders);
+
+        await _variantImages.ApplyAsync(dtos.SelectMany(o => o.Items));
+        return dtos;
     }
+
 
     public async Task<bool> UpdateStatusAsync(int orderId, int sellerId, string newStatus)
     {
@@ -350,7 +368,7 @@ public class OrderService : IOrderService
 
         var dto = _mapper.Map<OrderDto>(order);
         await MarkReviewedItemsAsync(customerId, new[] { dto });
-
+        await _variantImages.ApplyAsync(dto.Items);
         return dto;
     }
 
@@ -360,7 +378,7 @@ public class OrderService : IOrderService
 
         var dtos = _mapper.Map<List<OrderDto>>(items);
         await MarkReviewedItemsAsync(customerId, dtos);
-
+        await _variantImages.ApplyAsync(dtos.SelectMany(o => o.Items));
         return new PaginatedResultDto<OrderDto>
         {
             Items = dtos,

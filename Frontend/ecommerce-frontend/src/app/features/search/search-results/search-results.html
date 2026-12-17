@@ -1,7 +1,7 @@
 <div class="bg-brand-cream min-h-screen py-10">
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-    @if (!term()) {
+    @if (!term() && !showAll) {
 
       <div class="text-center py-20">
         <p class="text-brand-brown">اكتب كلمة في خانة البحث لعرض النتائج</p>
@@ -12,7 +12,11 @@
       <!-- العنوان والترتيب -->
       <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
-          <h1 class="font-serif text-2xl sm:text-3xl text-brand-black">نتائج البحث عن "{{ term() }}"</h1>
+          @if (showAll && !term()) {
+            <h1 class="font-serif text-2xl sm:text-3xl text-brand-black">كل المنتجات</h1>
+          } @else {
+            <h1 class="font-serif text-2xl sm:text-3xl text-brand-black">نتائج البحث عن "{{ term() }}"</h1>
+          }
           @if (!isLoading()) {
             <p class="text-sm text-brand-brown mt-1">{{ totalCount() }} منتج</p>
           }

@@ -59,10 +59,12 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
             .HasForeignKey(v => v.Option2ValueId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        
+
         builder.HasIndex(v => new { v.ProductId, v.Option1ValueId, v.Option2ValueId }).IsUnique();
-         builder.HasIndex(v => new { v.ProductId, v.Option1ValueId, v.Option2ValueId })
-        .IsUnique()
-        .HasFilter(null);
+        builder.HasIndex(v => new { v.ProductId, v.Option1ValueId, v.Option2ValueId })
+       .IsUnique()
+       .HasFilter(null);
+
+        builder.Property(v => v.RowVersion).IsRowVersion(); 
     }
 }

@@ -20,4 +20,10 @@ public interface IProductVariantRepository : IGenericRepository<ProductVariant>
     Task<List<ProductVariant>> GetWithValuesByIdsAsync(IReadOnlyCollection<int> ids);
     // Tracked، بالقيم والخيارات (لخصم المخزون وبناء نص الاختيار)
     Task<List<ProductVariant>> GetTrackedWithValuesByIdsAsync(IReadOnlyCollection<int> ids);
+    // التركيبات الفعّالة اللي كميتها قليلة (بالقيم والخيارات)، مرتبة بالأقل أولًا
+    Task<List<ProductVariant>> GetLowStockForSellerAsync(int sellerId, int lowThreshold, int take);
+
+    // عدد التركيبات النافدة والقليلة لكل المنتجات (للبطاقات في النظرة العامة)
+    Task<(int OutOfStock, int LowStock)> GetVariantStockSummaryForSellerAsync(int sellerId, int lowThreshold);
+
 }

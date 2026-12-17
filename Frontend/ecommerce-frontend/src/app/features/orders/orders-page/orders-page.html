@@ -72,7 +72,7 @@
 
             <!-- المنتجات -->
             <div class="space-y-3 border-t border-gray-100 pt-4">
-              @for (item of order.items; track item.productId) {
+              @for (item of order.items; track item.productId + '-' + item.variantId) {
                 <div class="flex items-center gap-3">
                   <div class="w-14 h-14 bg-gray-100 rounded-lg overflow-hidden shrink-0">
                     @if (item.productImageUrl) {
@@ -81,6 +81,9 @@
                   </div>
                   <div class="flex-1 min-w-0">
                     <p class="text-sm text-brand-black line-clamp-1">{{ item.productName }}</p>
+                                        @if (item.optionsText) {
+                      <p class="text-xs text-brand-brown">{{ item.optionsText }}</p>
+                    }
                     <p class="text-xs text-brand-brown">الكمية: {{ item.quantity }}</p>
                                         @if (order.status === 'Delivered') {
                       @if (item.isReviewed) {

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LucideAngularModule, Minus, Plus, Trash2 } from 'lucide-angular';
 import { CartService } from '../../../core/services/cart';
 import { ToastService } from '../../../core/services/toast';
+import { CartItem } from '../../../core/models/cart.model';
 
 @Component({
   selector: 'app-cart-page',
@@ -26,21 +27,33 @@ export class CartPage implements OnInit {
     this.cartService.loadCart();
   }
 
-  increaseQuantity(productId: number, currentQuantity: number): void {
-    this.cartService.updateItem(productId, currentQuantity + 1).subscribe();
+  // السطر بيتحدد بالمنتج + التركيبة (نفس المنتج بلون مختلف = سطر مختلف)
+  trackItem(item: CartItem): string {
+    return `${item.productId}-${item.variantId}`;
   }
 
-  decreaseQuantity(productId: number, currentQuantity: number): void {
-    if (currentQuantity <= 1) return;
-    this.cartService.updateItem(productId, currentQuantity - 1).subscribe();
+  // أقصى كمية = مخزون التركيبة (أو المنتج لو من غير خيارات)
+  canIncrease(item: CartItem): boolean {
+    return item.quantity < item.availableStock;
   }
 
-  removeItem(productId: number): void {
-    this.cartService.removeItem(productId).subscribe({
+  increaseQuantity(item: CartItem): void {
+    if (!this.canIncrease(item)) return;
+    this.cartService.updateItem(item.productId, item.quantity + 1, item.variantId).subscribe();
+  }
+
+  decreaseQuantity(item: CartItem): void {
+    if (item.quantity <= 1) return;
+    this.cartService.updateItem(item.productId, item.quantity - 1, item.variantId).subscribe();
+  }
+
+  removeItem(item: CartItem): void {
+    this.cartService.removeItem(item.productId, item.variantId).subscribe({
       next: () => this.toastService.show('تم حذف المنتج من السلة', 'success')
     });
   }
-    // إجمالي التوفير من الخصومات
+
+  // إجمالي التوفير من الخصومات
   savings(): number {
     const cart = this.cartService.cart();
     if (!cart) return 0;

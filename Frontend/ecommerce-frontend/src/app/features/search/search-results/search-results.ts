@@ -36,12 +36,17 @@ export class SearchResults implements OnInit {
   private readonly pageSize = 12;
   private request?: Subscription;
 
+  // بتتحدد في ngOnInit، لأن this.route مش متاح وقت تعريف الـ field
+  showAll = false;
+
   constructor(
     private route: ActivatedRoute,
     private productService: ProductService
   ) {}
 
   ngOnInit(): void {
+    this.showAll = !!this.route.snapshot.data['showAll'];
+
     // بنتابع الرابط: لو المستخدم بحث عن حاجة تانية وهو في نفس الصفحة، النتائج بتتحدّث
     this.route.queryParamMap.subscribe(params => {
       this.term.set((params.get('q') ?? '').trim());
@@ -66,7 +71,7 @@ export class SearchResults implements OnInit {
   private load(): void {
     this.request?.unsubscribe(); // نلغي أي طلب قديم لسه شغال
 
-    if (!this.term()) {
+    if (!this.term() && !this.showAll) {
       this.products.set([]);
       this.totalCount.set(0);
       this.isLoading.set(false);

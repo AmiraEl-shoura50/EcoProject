@@ -21,27 +21,39 @@
 
         <!-- قائمة المنتجات -->
         <div class="lg:col-span-2 space-y-4">
-          @for (item of cartService.cart()!.items; track item.productId) {
+          @for (item of cartService.cart()!.items; track trackItem(item)) {
             <div class="bg-white rounded-xl p-4">
 
-              <!-- الصف العلوي: صورة + اسم + سعر -->
+              <!-- الصف العلوي: صورة + اسم + اختيار + سعر -->
               <div class="flex items-center gap-4 mb-4">
-                <div class="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden shrink-0">
+                <a
+                  [routerLink]="['/products', item.productId]"
+                  class="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden shrink-0"
+                >
                   @if (item.productImageUrl) {
                     <img [src]="item.productImageUrl" [alt]="item.productName" class="w-full h-full object-cover" />
                   } @else {
                     <div class="w-full h-full flex items-center justify-center text-gray-300 text-xs">لا توجد صورة</div>
                   }
-                </div>
+                </a>
 
                 <div class="flex-1 min-w-0">
                   <h3 class="text-sm font-medium text-brand-black mb-1 line-clamp-1">{{ item.productName }}</h3>
+
+                  @if (item.optionsText) {
+                    <p class="text-xs text-brand-brown mb-1">{{ item.optionsText }}</p>
+                  }
+
                   <div class="flex items-baseline gap-2 flex-wrap">
-  <p class="text-sm text-brand-gold font-semibold">{{ item.unitPrice | number:'1.0-2' }} جنيه</p>
-  @if (item.originalUnitPrice > item.unitPrice) {
-    <p class="text-xs text-gray-400 line-through">{{ item.originalUnitPrice | number:'1.0-2' }}</p>
-  }
-</div>
+                    <p class="text-sm text-brand-gold font-semibold">{{ item.unitPrice | number:'1.0-2' }} جنيه</p>
+                    @if (item.originalUnitPrice > item.unitPrice) {
+                      <p class="text-xs text-gray-400 line-through">{{ item.originalUnitPrice | number:'1.0-2' }}</p>
+                    }
+                  </div>
+
+                  @if (item.availableStock <= 5) {
+                    <p class="text-xs text-orange-500 mt-1">متبقي {{ item.availableStock }} فقط</p>
+                  }
                 </div>
               </div>
 
@@ -51,16 +63,19 @@
                 <div class="flex items-center border border-gray-300 rounded-lg shrink-0">
                   <button
                     type="button"
-                    (click)="decreaseQuantity(item.productId, item.quantity)"
+                    (click)="decreaseQuantity(item)"
                     class="w-8 h-8 flex items-center justify-center text-brand-black hover:text-brand-gold transition-colors"
+                    aria-label="تقليل الكمية"
                   >
                     <lucide-angular [img]="MinusIcon" [size]="14"></lucide-angular>
                   </button>
                   <span class="w-8 text-center text-sm">{{ item.quantity }}</span>
                   <button
                     type="button"
-                    (click)="increaseQuantity(item.productId, item.quantity)"
-                    class="w-8 h-8 flex items-center justify-center text-brand-black hover:text-brand-gold transition-colors"
+                    (click)="increaseQuantity(item)"
+                    [disabled]="!canIncrease(item)"
+                    class="w-8 h-8 flex items-center justify-center text-brand-black hover:text-brand-gold transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-brand-black"
+                    aria-label="زيادة الكمية"
                   >
                     <lucide-angular [img]="PlusIcon" [size]="14"></lucide-angular>
                   </button>
@@ -73,8 +88,9 @@
 
                   <button
                     type="button"
-                    (click)="removeItem(item.productId)"
+                    (click)="removeItem(item)"
                     class="text-gray-400 hover:text-red-500 transition-colors"
+                    aria-label="حذف من السلة"
                   >
                     <lucide-angular [img]="TrashIcon" [size]="18"></lucide-angular>
                   </button>

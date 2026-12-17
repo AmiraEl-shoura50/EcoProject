@@ -136,18 +136,27 @@
   }
 </div>
 
-                <button
-                  type="button"
-                  (click)="addToCart(item.productId)"
-                  [disabled]="item.stockQuantity === 0 || addingToCartId() === item.productId"
-                  class="mt-2 lg:mt-3 lg:w-full bg-brand-black text-white text-xs lg:text-sm lg:font-medium px-5 py-2 lg:py-3 rounded-full lg:rounded-lg hover:bg-brand-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-black"
-                >
-                  @if (item.stockQuantity === 0) {
-                    غير متوفر
-                  } @else {
-                    {{ addingToCartId() === item.productId ? 'جاري الإضافة...' : 'أضف للسلة' }}
-                  }
-                </button>
+                               @if (item.hasOptions && item.stockQuantity > 0) {
+                  <a
+                    [routerLink]="['/products', item.productId]"
+                    class="mt-2 lg:mt-3 lg:w-full block text-center bg-brand-black text-white text-xs lg:text-sm lg:font-medium px-5 py-2 lg:py-3 rounded-full lg:rounded-lg hover:bg-brand-gold transition-colors"
+                  >
+                    اختر الخيارات
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="addToCart(item.productId)"
+                    [disabled]="item.stockQuantity === 0 || addingToCartId() === item.productId"
+                    class="mt-2 lg:mt-3 lg:w-full bg-brand-black text-white text-xs lg:text-sm lg:font-medium px-5 py-2 lg:py-3 rounded-full lg:rounded-lg hover:bg-brand-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-black"
+                  >
+                    @if (item.stockQuantity === 0) {
+                      غير متوفر
+                    } @else {
+                      {{ addingToCartId() === item.productId ? 'جاري الإضافة...' : 'أضف للسلة' }}
+                    }
+                  </button>
+                }
 
               </div>
 

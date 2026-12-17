@@ -2,6 +2,8 @@
 using ECommerce.Application.Interfaces.Repositories;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Persistence;
+using ECommerce.Application.Common;
+using Microsoft.EntityFrameworkCore;
 
 namespace ECommerce.Infrastructure.Repositories;
 
@@ -62,7 +64,16 @@ public class UnitOfWork : IUnitOfWork
     public IProductImageRepository ProductImages { get; }
     public ISettlementRepository Settlements { get; }
     public IProductVariantRepository Variants { get; }
-    public async Task<int> SaveChangesAsync() => await _context.SaveChangesAsync();
-
+    public async Task<int> SaveChangesAsync()
+    {
+        try
+        {
+            return await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyException("تم تحديث البيانات من مكان آخر، حدّث الصفحة وحاول مرة أخرى", ex);
+        }
+    }
     public void Dispose() => _context.Dispose();
 }

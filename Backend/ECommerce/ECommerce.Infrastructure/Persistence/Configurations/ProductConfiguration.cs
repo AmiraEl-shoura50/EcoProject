@@ -19,5 +19,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(p => p.Name).IsRequired().HasMaxLength(200);
+
+        builder.Property(p => p.RowVersion).IsRowVersion();
     }
 }

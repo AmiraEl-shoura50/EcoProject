@@ -1,5 +1,6 @@
 ﻿using ECommerce.Application.DTOs.Common;
 using Microsoft.AspNetCore.Diagnostics;
+using ECommerce.Application.Common;
 
 namespace ECommerce.API.Middlewares;
 
@@ -40,6 +41,7 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     private static int MapExceptionToStatusCode(Exception exception) => exception switch
     {
+        ConcurrencyException => StatusCodes.Status409Conflict,
         UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
         KeyNotFoundException => StatusCodes.Status404NotFound,
         ArgumentException => StatusCodes.Status400BadRequest,

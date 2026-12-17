@@ -1,9 +1,11 @@
-﻿using System.Net;
+﻿using ECommerce.Application.Common;
 using ECommerce.Application.DTOs.Order;
 using ECommerce.Application.Interfaces.Repositories;
 using ECommerce.Application.Interfaces.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Domain.Enums;
+using System.Net;
+using ECommerce.Application.Common;
 
 namespace ECommerce.Application.Services;
 
@@ -91,8 +93,15 @@ public class CheckoutService : ICheckoutService
         cart.Items.Clear();
 
         // ✅ حفظ واحد: الدفعة والطلبات والمخزون وتفريغ السلة بيتحفظوا مع بعض أو مفيش حاجة تتحفظ
-        await _unitOfWork.SaveChangesAsync();
-
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (ConcurrencyException)
+        {
+            // عميل تاني اشترى من نفس المخزون في نفس اللحظة، ومفيش حاجة اتحفظت
+            return null;
+        }
         var totalAmount = group.Orders.Sum(o => o.TotalAmount);
         await SendPaymentEmailAsync(customerId, method, totalAmount);
 

@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentGroupService, PaymentGroupService>();
         services.AddScoped<ISettlementService, SettlementService>();
         services.AddScoped<IStockService, StockService>();
+        services.AddScoped<IVariantImageService, VariantImageService>();
         return services;
     }
 }

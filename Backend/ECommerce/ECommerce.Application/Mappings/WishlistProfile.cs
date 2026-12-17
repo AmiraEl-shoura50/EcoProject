@@ -16,6 +16,7 @@ public class WishlistProfile : Profile
              .ForMember(dest => dest.ProductImageUrl, opt => opt.MapFrom(src => src.Product.ImageUrl))
              .ForMember(dest => dest.Price, opt => opt.MapFrom(src => src.Product.Price))
              .ForMember(dest => dest.StockQuantity, opt => opt.MapFrom(src => src.Product.StockQuantity))
-             .ForMember(dest => dest.Rating, opt => opt.MapFrom(src => src.Product.Rating));
+             .ForMember(dest => dest.Rating, opt => opt.MapFrom(src => src.Product.Rating))
+             .ForMember(dest => dest.HasOptions, opt => opt.MapFrom(src => src.Product.HasOptions));    
     }
 }

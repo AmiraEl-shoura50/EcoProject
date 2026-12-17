@@ -82,6 +82,7 @@ public class ProductRepository : GenericRepository<Product>, IProductRepository
             query = query.Where(p => p.SellerId == queryParams.SellerId.Value);
         }
 
+        
         // ✅ فلتر المخزون (للبائع): نفذت / قاربت على النفاد / الاتنين
         if (!string.IsNullOrWhiteSpace(queryParams.StockFilter))
         {

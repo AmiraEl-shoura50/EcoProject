@@ -9,4 +9,5 @@ public class WishlistItemDto
     public decimal Price { get; set; }         // بعد الخصم
     public int StockQuantity { get; set; }
     public float Rating { get; set; }
+    public bool HasOptions { get; set; } // لو true: الفرونت يوجّه العميل لصفحة المنتج بدل "أضف للسلة"
 }

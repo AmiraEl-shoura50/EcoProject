@@ -4,6 +4,8 @@ export interface CreateOrderRequest {
 
 export interface OrderItem {
   productId: number;
+  variantId: number;
+  optionsText: string | null; // "اللون: أحمر · المقاس: M" (نص ثابت وقت الشراء)
   productName: string;
   productImageUrl: string | null;
   quantity: number;

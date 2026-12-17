@@ -1,4 +1,6 @@
 <div class="bg-brand-cream min-h-screen">
+       
+
       @if (product()!.isHiddenBySeller || product()!.isHiddenByAdmin || product()!.isCategoryHidden) {
         <div class="mb-6 bg-orange-50 border border-orange-200 text-orange-800 text-sm rounded-xl px-4 py-3">
           <b>هذا المنتج غير ظاهر للعملاء حاليًا.</b>
@@ -29,8 +31,8 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
 
              <!-- صورة المنتج -->
-        <app-product-gallery [images]="galleryImages()" [alt]="product()!.name"></app-product-gallery>
-
+  
+        <app-product-gallery [images]="galleryImages()" [focusUrl]="focusUrl()" [alt]="product()!.name"></app-product-gallery>
         <!-- تفاصيل المنتج -->
         <div>
           <p class="text-sm text-brand-brown mb-2">{{ product()!.categoryName }}</p>
@@ -91,7 +93,50 @@
               حسابات البائعين والمدراء لا يمكنها الشراء
             </p>
 
-          } @else if (product()!.stockQuantity > 0) {
+                 } @else if (product()!.stockQuantity > 0) {
+
+            <!-- اختيار الخيارات (اللون، المقاس...) -->
+            @if (hasOptions()) {
+              <div class="space-y-5 mb-6">
+                @for (option of options(); track option.id) {
+                  <div>
+                    <p class="text-sm font-medium text-brand-black mb-2">
+                      {{ option.name }}
+                      @if (selectedValueName(option); as chosen) {
+                        <span class="text-brand-brown font-normal">: {{ chosen }}</span>
+                      }
+                    </p>
+
+                    <div class="flex flex-wrap gap-2">
+                      @for (value of option.values; track value.id) {
+                        <button
+                          type="button"
+                          (click)="select(option, value)"
+                          [disabled]="isOutOfStock(option, value)"
+                          [attr.aria-pressed]="isSelected(option, value)"
+                          class="flex items-center gap-2 px-3.5 py-2 rounded-lg border text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through"
+                          [class.border-brand-gold]="isSelected(option, value)"
+                          [class.bg-brand-cream]="isSelected(option, value)"
+                          [class.font-medium]="isSelected(option, value)"
+                          [class.border-gray-300]="!isSelected(option, value)"
+                          [class.opacity-50]="isDimmed(option, value) && !isSelected(option, value)"
+                        >
+                          @if (imageOf(value); as url) {
+                            <img [src]="url" alt="" class="w-6 h-6 rounded object-cover" />
+                          }
+                          {{ value.value }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (isCombinationUnavailable()) {
+                  <p class="text-sm text-red-500 font-medium">هذه التركيبة غير متاحة حاليًا، جرّب اختيارًا آخر</p>
+                }
+              </div>
+            }
+
             <!-- Quantity Selector -->
             <div class="flex items-center gap-4 mb-6">
               <span class="text-sm font-medium text-brand-black">الكمية</span>
@@ -112,7 +157,9 @@
                   <lucide-angular [img]="PlusIcon" [size]="16"></lucide-angular>
                 </button>
               </div>
-              <span class="text-xs text-gray-400">({{ product()!.stockQuantity }} متاح)</span>
+              @if (!hasOptions() || selectedVariant()) {
+                <span class="text-xs text-gray-400">({{ availableStock() }} متاح)</span>
+              }
             </div>
 
             <!-- Action Buttons -->
@@ -120,7 +167,7 @@
               <button
                 type="button"
                 (click)="addToCart()"
-                [disabled]="isAddingToCart()"
+                [disabled]="isAddingToCart() || isCombinationUnavailable()"
                 class="flex-1 flex items-center justify-center gap-2 bg-brand-black text-white py-3.5 rounded-lg font-medium hover:bg-brand-gold transition-colors disabled:opacity-50"
               >
                 <lucide-angular [img]="CartIcon" [size]="18"></lucide-angular>
@@ -128,17 +175,17 @@
               </button>
 
               <button
-  type="button"
-  (click)="toggleWishlist()"
-  class="w-14 h-14 flex items-center justify-center border border-gray-300 rounded-lg hover:border-brand-gold transition-colors"
-  [class.text-brand-gold]="wishlistService.isInWishlist(product()!.id)"
->
-  <lucide-angular
-    [img]="HeartIcon"
-    [size]="20"
-    [class.icon-filled]="wishlistService.isInWishlist(product()!.id)"
-  ></lucide-angular>
-</button>
+                type="button"
+                (click)="toggleWishlist()"
+                class="w-14 h-14 flex items-center justify-center border border-gray-300 rounded-lg hover:border-brand-gold transition-colors"
+                [class.text-brand-gold]="wishlistService.isInWishlist(product()!.id)"
+              >
+                <lucide-angular
+                  [img]="HeartIcon"
+                  [size]="20"
+                  [class.icon-filled]="wishlistService.isInWishlist(product()!.id)"
+                ></lucide-angular>
+              </button>
             </div>
 
           } @else {

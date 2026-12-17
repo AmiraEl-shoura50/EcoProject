@@ -51,7 +51,9 @@
 
     </div>
       <!-- استلام المستحقات -->
+      <form [formGroup]="form" (ngSubmit)="save()" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
       <div class="space-y-4">
+      
         <div>
           <h4 class="text-sm font-medium text-brand-black">بيانات استلام المستحقات</h4>
           <p class="text-xs text-gray-400 mt-1">بيحوّل لك الموقع مبيعاتك المتوصّلة (بعد خصم العمولة) على الحساب ده، ومبتظهرش للعملاء</p>
@@ -94,8 +96,7 @@
         </p>
       </div>
     <!-- بيانات المتجر -->
-    <form [formGroup]="form" (ngSubmit)="save()" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
-
+   
       <h3 class="font-serif text-lg text-brand-black">بيانات المتجر</h3>
 
       <!-- الصورة -->
